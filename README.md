@@ -8,9 +8,11 @@ Repository: [Erwinya/user-api](https://github.com/Erwinya/user-api)
 
 - Create, list, get, update, and delete users
 - Optional case-insensitive `name` / `email` list filters
+- Paginated user listing with stable ID ordering
 - Email uniqueness checks
 - Trim + lowercase normalization before validation
 - Request validation and centralized error responses
+- Versioned database schema managed by Flyway
 - Actuator health endpoint
 - H2 by default for local runs; PostgreSQL via Docker Compose
 - Swagger UI
@@ -20,13 +22,15 @@ Repository: [Erwinya/user-api](https://github.com/Erwinya/user-api)
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/api/v1/users` | Create user |
-| `GET` | `/api/v1/users` | List users (`?name=` / `?email=` optional) |
+| `GET` | `/api/v1/users` | List users (`?page=0&size=20`, with optional `name` / `email`) |
 | `GET` | `/api/v1/users/{id}` | Get user (`id` must be positive) |
 | `PUT` | `/api/v1/users/{id}` | Update user |
 | `DELETE` | `/api/v1/users/{id}` | Delete user |
 | `GET` | `/actuator/health` | Health probe |
 
 Validation: name 2–80 chars, email max 120, filter params max 80/120. Error body includes `status`, `error`, and `message`.
+
+List pages use zero-based `page` values. `size` must be between 1 and 100. The response contains `content`, `page`, `size`, `totalElements`, and `totalPages`.
 
 Swagger UI: http://localhost:8080/swagger-ui.html
 
@@ -63,7 +67,7 @@ curl -s -X POST http://localhost:8080/api/v1/users \
 ```
 
 ```bash
-curl -s http://localhost:8080/api/v1/users
+curl -s "http://localhost:8080/api/v1/users?page=0&size=10&name=haluk"
 ```
 
 For scripts, prefer `curl -sf` so a non-healthy response fails with a non-zero exit code.
@@ -94,10 +98,14 @@ $env:DB_PASSWORD="userapi"
 
 ## Tests
 
+Flyway applies `src/main/resources/db/migration/V1__create_users.sql` to both local H2 and Docker PostgreSQL databases. Hibernate uses `ddl-auto: validate`, so entity/schema drift fails at startup instead of changing the schema automatically.
+
 ```powershell
 .\mvnw.cmd test
 .\mvnw.cmd -Dtest=UserFilterIntegrationTest,UserValidationIntegrationTest test
 ```
+
+The H2 suite verifies pagination, filtering, migration history, schema validation, and the database email uniqueness constraint. GitHub Actions runs `./mvnw -B verify` without requiring Docker or Testcontainers.
 
 ## License
 

@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - name: Verify
+      - name: Verify H2 tests and Flyway migration
         run: ./mvnw -B verify
       - name: Upload Surefire reports
         if: failure()
