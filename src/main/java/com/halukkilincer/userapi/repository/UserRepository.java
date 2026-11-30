@@ -1,21 +1,19 @@
 package com.halukkilincer.userapi.repository;
 
 import com.halukkilincer.userapi.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.List;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
-    List<User> findAllByOrderByIdAsc();
+    Page<User> findByNameContainingIgnoreCase(String name, Pageable pageable);
 
-    List<User> findByNameContainingIgnoreCaseOrderByIdAsc(String name);
+    Page<User> findByEmailContainingIgnoreCase(String email, Pageable pageable);
 
-    List<User> findByEmailContainingIgnoreCaseOrderByIdAsc(String email);
-
-    List<User> findByNameContainingIgnoreCaseAndEmailContainingIgnoreCaseOrderByIdAsc(
-            String name, String email);
+    Page<User> findByNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
+            String name, String email, Pageable pageable);
 }

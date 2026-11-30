@@ -2,9 +2,12 @@ package com.halukkilincer.userapi.controller;
 
 import com.halukkilincer.userapi.dto.CreateUserRequest;
 import com.halukkilincer.userapi.dto.UpdateUserRequest;
+import com.halukkilincer.userapi.dto.UserPageResponse;
 import com.halukkilincer.userapi.dto.UserResponse;
 import com.halukkilincer.userapi.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -20,8 +23,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @Validated
 @RestController
 @RequestMapping("/api/v1/users")
@@ -34,10 +35,12 @@ public class UserController {
     }
 
     @GetMapping
-    public List<UserResponse> list(
+    public UserPageResponse list(
             @RequestParam(required = false) @Size(max = 80) String name,
-            @RequestParam(required = false) @Size(max = 120) String email) {
-        return userService.findAll(name, email);
+            @RequestParam(required = false) @Size(max = 120) String email,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return userService.findAll(name, email, page, size);
     }
 
     @GetMapping("/{id}")

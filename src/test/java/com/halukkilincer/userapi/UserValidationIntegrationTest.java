@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -84,7 +85,7 @@ class UserValidationIntegrationTest {
                                 """))
                 .andExpect(status().isCreated());
 
-        long id = userRepository.findAllByOrderByIdAsc().get(1).getId();
+        long id = userRepository.findAll(Sort.by("id")).get(1).getId();
         mockMvc.perform(put("/api/v1/users/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

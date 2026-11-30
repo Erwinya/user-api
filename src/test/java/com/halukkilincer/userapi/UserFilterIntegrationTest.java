@@ -9,7 +9,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -52,40 +51,60 @@ class UserFilterIntegrationTest {
     void filterByNameCaseInsensitive() throws Exception {
         mockMvc.perform(get("/api/v1/users").param("name", "ada"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].email").value("ada@example.com"));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].email").value("ada@example.com"));
     }
 
     @Test
     void filterByEmailAndCombined() throws Exception {
         mockMvc.perform(get("/api/v1/users").param("email", "EXAMPLE.COM"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$.content.length()").value(2));
 
         mockMvc.perform(get("/api/v1/users")
                         .param("name", "Grace")
                         .param("email", "example.com"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Grace Hopper"));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Grace Hopper"));
     }
 
     @Test
     void emptyFilterResultAndStableOrder() throws Exception {
         mockMvc.perform(get("/api/v1/users").param("name", "no-such-user"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.content.length()").value(0));
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].name").value("Ada Lovelace"))
-                .andExpect(jsonPath("$[2].name").value("Grace Hopper"));
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].name").value("Ada Lovelace"))
+                .andExpect(jsonPath("$.content[2].name").value("Grace Hopper"));
     }
 
     @Test
-    void rejectOversizedFilter() throws Exception {
+    void paginateWithMetadataAndStableOrder() throws Exception {
+        mockMvc.perform(get("/api/v1/users")
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Grace Hopper"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+    }
+
+    @Test
+    void rejectInvalidListParameters() throws Exception {
         mockMvc.perform(get("/api/v1/users").param("name", "x".repeat(81)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/users").param("page", "-1"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/users").param("size", "101"))
                 .andExpect(status().isBadRequest());
     }
 }

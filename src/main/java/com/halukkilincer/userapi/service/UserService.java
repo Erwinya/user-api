@@ -2,15 +2,18 @@ package com.halukkilincer.userapi.service;
 
 import com.halukkilincer.userapi.dto.CreateUserRequest;
 import com.halukkilincer.userapi.dto.UpdateUserRequest;
+import com.halukkilincer.userapi.dto.UserPageResponse;
 import com.halukkilincer.userapi.dto.UserResponse;
 import com.halukkilincer.userapi.entity.User;
 import com.halukkilincer.userapi.exception.ConflictException;
 import com.halukkilincer.userapi.exception.NotFoundException;
 import com.halukkilincer.userapi.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class UserService {
@@ -22,22 +25,23 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> findAll(String name, String email) {
+    public UserPageResponse findAll(String name, String email, int page, int size) {
         String nameFilter = normalizeFilter(name);
         String emailFilter = normalizeFilter(email);
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
 
-        List<User> users;
+        Page<User> users;
         if (nameFilter != null && emailFilter != null) {
-            users = userRepository.findByNameContainingIgnoreCaseAndEmailContainingIgnoreCaseOrderByIdAsc(
-                    nameFilter, emailFilter);
+            users = userRepository.findByNameContainingIgnoreCaseAndEmailContainingIgnoreCase(
+                    nameFilter, emailFilter, pageable);
         } else if (nameFilter != null) {
-            users = userRepository.findByNameContainingIgnoreCaseOrderByIdAsc(nameFilter);
+            users = userRepository.findByNameContainingIgnoreCase(nameFilter, pageable);
         } else if (emailFilter != null) {
-            users = userRepository.findByEmailContainingIgnoreCaseOrderByIdAsc(emailFilter);
+            users = userRepository.findByEmailContainingIgnoreCase(emailFilter, pageable);
         } else {
-            users = userRepository.findAllByOrderByIdAsc();
+            users = userRepository.findAll(pageable);
         }
-        return users.stream().map(UserResponse::from).toList();
+        return UserPageResponse.from(users);
     }
 
     @Transactional(readOnly = true)
