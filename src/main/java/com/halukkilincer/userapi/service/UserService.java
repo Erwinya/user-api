@@ -8,6 +8,7 @@ import com.halukkilincer.userapi.entity.User;
 import com.halukkilincer.userapi.exception.ConflictException;
 import com.halukkilincer.userapi.exception.NotFoundException;
 import com.halukkilincer.userapi.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -58,7 +59,7 @@ public class UserService {
         User user = new User();
         user.setName(request.name());
         user.setEmail(email);
-        return UserResponse.from(userRepository.save(user));
+        return save(user, email);
     }
 
     @Transactional
@@ -70,7 +71,7 @@ public class UserService {
         }
         user.setName(request.name());
         user.setEmail(email);
-        return UserResponse.from(userRepository.save(user));
+        return save(user, email);
     }
 
     @Transactional
@@ -84,6 +85,14 @@ public class UserService {
     private User requireUser(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("User not found: " + id));
+    }
+
+    private UserResponse save(User user, String email) {
+        try {
+            return UserResponse.from(userRepository.saveAndFlush(user));
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException("Email already in use: " + email, ex);
+        }
     }
 
     private static String normalizeFilter(String value) {
